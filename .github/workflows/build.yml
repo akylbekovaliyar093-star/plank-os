@@ -1,0 +1,28 @@
+name: Build PLANK OS
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: mingw-w64-x86_64-gcc
+      - name: Build compact EXE
+        shell: msys2 {0}
+        run: g++ main.cpp -o PLANK-OS.exe -std=c++17 -Os -s -mwindows -municode -static -static-libgcc -static-libstdc++ -Wl,--gc-sections
+      - name: Check size
+        shell: pwsh
+        run: |
+          $size = (Get-Item PLANK-OS.exe).Length
+          Write-Host "PLANK-OS.exe size: $size bytes"
+          if ($size -gt 1048576) { throw "EXE exceeds 1 MiB" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PLANK-OS
+          path: PLANK-OS.exe
