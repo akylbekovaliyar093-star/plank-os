@@ -27,6 +27,8 @@ void Button(HDC dc,RECT r,const wchar_t* s,COLORREF color){
 void OpenCalc();
 void OpenNote();
 void OpenFiles();
+void OpenBrowser();
+void RegisterBrowserClass(HINSTANCE);
 
 void LoadNoteFile(const std::wstring& path){
  HANDLE h=CreateFileW(path.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
@@ -134,22 +136,22 @@ LRESULT CALLBACK MainProc(HWND w,UINT m,WPARAM a,LPARAM b){
  case WM_LBUTTONDOWN:{
   int x=GET_X_LPARAM(b),y=GET_Y_LPARAM(b);RECT r;GetClientRect(w,&r);int h=r.bottom;
   if(y>h-54&&x<115){startOpen=!startOpen;InvalidateRect(w,nullptr,TRUE);return 0;}
-  if(startOpen&&y>h-300&&y<h-54){int item=(y-(h-292))/58;if(item==0)OpenNote();else if(item==1)OpenFiles();else if(item==2)OpenCalc();else if(item==3)PostMessage(w,WM_CLOSE,0,0);startOpen=false;InvalidateRect(w,nullptr,TRUE);return 0;}
-  if(y>105&&y<175&&x<110)OpenFiles();if(y>190&&y<260&&x<110)OpenNote();if(y>275&&y<345&&x<110)OpenCalc();return 0;}
+  if(startOpen&&y>h-300&&y<h-54){int item=(y-(h-292))/58;if(item==0)OpenNote();else if(item==1)OpenFiles();else if(item==2)OpenCalc();else if(item==3)OpenBrowser();else if(item==4)PostMessage(w,WM_CLOSE,0,0);startOpen=false;InvalidateRect(w,nullptr,TRUE);return 0;}
+  if(y>105&&y<175&&x<110)OpenFiles();if(y>190&&y<260&&x<110)OpenNote();if(y>275&&y<345&&x<110)OpenCalc();if(y>360&&y<430&&x<110)OpenBrowser();return 0;}
  case WM_PAINT:{
   PAINTSTRUCT ps;HDC dc=BeginPaint(w,&ps);RECT r;GetClientRect(w,&r);HBRUSH back=CreateSolidBrush(bg);FillRect(dc,&r,back);DeleteObject(back);
   RECT t={0,20,r.right,65};CenterText(dc,L"PLANK OS",t,34,RGB(235,245,255),true);RECT s={0,62,r.right,95};CenterText(dc,L"Your own tiny desktop",s,15,RGB(150,190,225));
-  RECT e={18,105,108,175};Button(dc,e,L"FILES",RGB(40,105,160));RECT n={18,190,108,260};Button(dc,n,L"NOTEPAD",RGB(45,125,105));RECT c={18,275,108,345};Button(dc,c,L"CALC",RGB(105,85,155));
+  RECT e={18,105,108,175};Button(dc,e,L"FILES",RGB(40,105,160));RECT n={18,190,108,260};Button(dc,n,L"NOTEPAD",RGB(45,125,105));RECT c={18,275,108,345};Button(dc,c,L"CALC",RGB(105,85,155));RECT br={18,360,108,430};Button(dc,br,L"BROWSER",RGB(35,135,155));
   RECT task={0,r.bottom-54,r.right,r.bottom};HBRUSH tb=CreateSolidBrush(RGB(8,14,26));FillRect(dc,&task,tb);DeleteObject(tb);RECT st={8,r.bottom-46,108,r.bottom-8};Button(dc,st,L"PLANK",RGB(30,105,170));
   SYSTEMTIME tm;GetLocalTime(&tm);wchar_t clock[32];wsprintfW(clock,L"%02u:%02u",tm.wHour,tm.wMinute);RECT tr={r.right-110,r.bottom-48,r.right-12,r.bottom-8};CenterText(dc,clock,tr,18,RGB(255,255,255),true);
-  if(startOpen){RECT menu={8,r.bottom-300,260,r.bottom-54};HBRUSH mb=CreateSolidBrush(RGB(13,23,40));FillRect(dc,&menu,mb);DeleteObject(mb);const wchar_t* items[]={L"Notepad",L"Files",L"Calculator",L"Close PLANK OS"};for(int i=0;i<4;i++){RECT ir={18,r.bottom-292+i*58,250,r.bottom-238+i*58};CenterText(dc,items[i],ir,18,RGB(240,245,255));}}
+  if(startOpen){RECT menu={8,r.bottom-350,260,r.bottom-54};HBRUSH mb=CreateSolidBrush(RGB(13,23,40));FillRect(dc,&menu,mb);DeleteObject(mb);const wchar_t* items[]={L"Notepad",L"Files",L"Calculator",L"Browser",L"Close PLANK OS"};for(int i=0;i<5;i++){RECT ir={18,r.bottom-342+i*58,250,r.bottom-288+i*58};CenterText(dc,items[i],ir,18,RGB(240,245,255));}}
   EndPaint(w,&ps);return 0;}
  case WM_DESTROY:KillTimer(w,1);PostQuitMessage(0);return 0;
  }return DefWindowProcW(w,m,a,b);
 }
 int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,PWSTR,int show){
  WNDCLASSW wc={};wc.lpfnWndProc=MainProc;wc.hInstance=inst;wc.lpszClassName=MAIN_CLASS;wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hbrBackground=(HBRUSH)(COLOR_WINDOW+1);
- if(!RegisterClassW(&wc))return 1;RegisterAppClasses(inst);
+ if(!RegisterClassW(&wc))return 1;RegisterAppClasses(inst);RegisterBrowserClass(inst);
  HWND main=CreateWindowExW(0,MAIN_CLASS,L"PLANK OS 1.1",WS_OVERLAPPEDWINDOW|WS_VISIBLE,CW_USEDEFAULT,CW_USEDEFAULT,900,600,nullptr,nullptr,inst,nullptr);
  if(!main)return 2;ShowWindow(main,show);UpdateWindow(main);MSG msg;while(GetMessageW(&msg,nullptr,0,0)>0){TranslateMessage(&msg);DispatchMessageW(&msg);}return (int)msg.wParam;
 }
