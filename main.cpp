@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 #include <cstdlib>
+#include <objbase.h>
 
 static const wchar_t MAIN_CLASS[]=L"PLANK_OS_WINDOW";
 static bool startOpen=false;
@@ -150,8 +151,9 @@ LRESULT CALLBACK MainProc(HWND w,UINT m,WPARAM a,LPARAM b){
  }return DefWindowProcW(w,m,a,b);
 }
 int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,PWSTR,int show){
+ CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
  WNDCLASSW wc={};wc.lpfnWndProc=MainProc;wc.hInstance=inst;wc.lpszClassName=MAIN_CLASS;wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hbrBackground=(HBRUSH)(COLOR_WINDOW+1);
  if(!RegisterClassW(&wc))return 1;RegisterAppClasses(inst);RegisterBrowserClass(inst);
  HWND main=CreateWindowExW(0,MAIN_CLASS,L"PLANK OS 1.1",WS_OVERLAPPEDWINDOW|WS_VISIBLE,CW_USEDEFAULT,CW_USEDEFAULT,900,600,nullptr,nullptr,inst,nullptr);
- if(!main)return 2;ShowWindow(main,show);UpdateWindow(main);MSG msg;while(GetMessageW(&msg,nullptr,0,0)>0){TranslateMessage(&msg);DispatchMessageW(&msg);}return (int)msg.wParam;
+ if(!main)return 2;ShowWindow(main,show);UpdateWindow(main);MSG msg;while(GetMessageW(&msg,nullptr,0,0)>0){TranslateMessage(&msg);DispatchMessageW(&msg);}CoUninitialize();return (int)msg.wParam;
 }
